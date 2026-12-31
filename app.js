@@ -28,7 +28,7 @@ const eq = (e) => e.q.map((m) => DB.equipment[m] || m).join(", ");
 
 /* ---------- Estado ---------- */
 const KEY = "mi-gym-v1";
-const blank = () => ({ routines: [], sessions: [], active: null, favs: [], rest: null, plan: null, work: null, settings: { media: !DB.nomedia, bar: 20, kbs: [8, 12, 16, 20, 24] } });
+const blank = () => ({ routines: [], sessions: [], active: null, favs: [], rest: null, plan: null, work: null, settings: { name: "", media: !DB.nomedia, bar: 20, kbs: [8, 12, 16, 20, 24] } });
 function clean(o) { // valida lo que llega de una copia de seguridad
   if (!o || !Array.isArray(o.routines) || !Array.isArray(o.sessions)) throw new Error("formato");
   const pos = (v, d, min = 0) => Math.max(min, Math.round(num(v) ?? d));
@@ -46,7 +46,7 @@ function clean(o) { // valida lo que llega de una copia de seguridad
     sessions: o.sessions.map(ses).sort((a, b) => b.start - a.start),
     active: o.active ? ses(o.active) : null,
     favs: (o.favs || []).filter((s) => BY.has(s)),
-    rest: num(o.rest), settings: { media: !DB.nomedia && o.settings?.media !== false, bar: num(o.settings?.bar) ?? 20, kbs: kbs.length ? kbs : [8, 12, 16, 20, 24] },
+    rest: num(o.rest), settings: { name: String(o.settings?.name || "").slice(0, 30), media: !DB.nomedia && o.settings?.media !== false, bar: num(o.settings?.bar) ?? 20, kbs: kbs.length ? kbs : [8, 12, 16, 20, 24] },
   };
 }
 let S, broken = false;
@@ -148,6 +148,7 @@ const V = {
     if (!used.includes(chartEx)) chartEx = used[0];
     const se = series(chartEx);
     return `<header><h1>Progreso</h1></header>
+${medals()}
 <section class="card"><h2>Esta semana</h2><div class="stats"><div><b>${cur.length}</b><span class="soft">${cur.length === 1 ? "entreno" : "entrenos"}</span></div><div><b>${cur.reduce((a, s) => a + nSets(s), 0)}</b><span class="soft">${cur.reduce((a, s) => a + nSets(s), 0) === 1 ? "serie" : "series"}</span></div><div><b>${fmt(cur.reduce((a, s) => a + volume(s), 0), 0)}</b><span class="soft">kg levantados</span></div></div>
 ${ms.length ? `<h3>Series por músculo principal</h3>${ms.map(([m, n]) => `<div class="mus"><span>${esc(DB.muscles[m])}</span><i style="width:${n / mx * 100}%"></i><span>${n}</span></div>`).join("")}` : ""}</section>
 <section class="card"><h2>Series por semana</h2>${bars(weeks.map((w) => ({ l: day(w.t), v: w.ss.reduce((a, s) => a + nSets(s), 0) })))}</section>
@@ -155,12 +156,58 @@ ${ms.length ? `<h3>Series por músculo principal</h3>${ms.map(([m, n]) => `<div 
 <section class="card"><h2>Historial</h2><div>${S.sessions.slice(0, 100).map((s) => `<details><summary>${esc(s.name)} <span class="soft">${day(s.start, { day: "numeric", month: "short", year: "numeric" })} · ${Math.max(1, Math.round((s.end - s.start) / 6e4))} min · ${plural(nSets(s), "serie", "series")}</span></summary><table>${s.items.map((i) => `<tr><td>${esc(BY.get(i.slug).n)}</td><td>${esc(setText(i))}</td></tr>`).join("")}</table><button class="btn text bad" data-a="delSession" data-v="${esc(s.id)}">Borrar entreno</button></details>`).join("")}</div></section>`;
   },
   ajustes: () => `<header><h1>Ajustes</h1></header>
-<section class="card"><h2>Preferencias</h2><label class="sw" ${DB.nomedia ? "hidden" : ""}><input type="checkbox" data-f="media" ${S.settings.media ? "checked" : ""}><span>Mostrar imágenes y vídeos<br><span class="soft">Se cargan desde internet y consumen datos.</span></span></label>
+<section class="card"><h2>Preferencias</h2><label class="f">Tu nombre<input data-f="name" maxlength="30" autocomplete="given-name" value="${esc(S.settings.name)}"></label><label class="sw" ${DB.nomedia ? "hidden" : ""}><input type="checkbox" data-f="media" ${S.settings.media ? "checked" : ""}><span>Mostrar imágenes y vídeos<br><span class="soft">Se cargan desde internet y consumen datos.</span></span></label>
 <label class="f">Peso de tu barra (kg)<input inputmode="decimal" data-f="bar" value="${esc(fmt(S.settings.bar, 2))}"></label><label class="f">Tus pesas rusas, en kg y separadas por espacios<input data-f="kbs" value="${esc(S.settings.kbs.map((x) => fmt(x, 2)).join("  "))}"></label></section>
 <section class="card"><h2>Copia de seguridad</h2><p class="soft">Tus datos viven solo en este navegador. Si borras sus datos, se pierden. Guarda una copia de vez en cuando o úsala para pasar a otro dispositivo.</p><div class="row"><button class="btn main" data-a="export">Exportar copia</button><button class="btn" data-a="import">Importar copia</button></div><input type="file" id="file" accept=".json,application/json" hidden></section>
 <section class="card"><h2>Créditos</h2><p class="soft">Datos de ejercicios de <a href="https://movekit.com" target="_blank" rel="noopener">MoveKit</a>, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>. Cambios: datos reducidos al español e inglés y 153 nombres traducidos para esta app. ${DB.nomedia ? "Los vídeos se abren en la web de MoveKit." : "Los vídeos e imágenes son vistas previas de MoveKit, solo para evaluación, y no están incluidos en esa licencia."}</p></section>`,
 };
 const setText = (i) => { const t = BY.get(i.slug).time; return doneSets(i).map((x) => { const w = num(x.w), r = x.r + (t ? " " + unit(BY.get(i.slug)) : ""); return w ? `${fmt(w, 2)} kg × ${r}` : t ? r : `${r} reps`; }).join(", "); };
+
+/* ---------- Motivación ---------- */
+const GOAL = 3; // días entrenados para que una semana cuente en la racha
+const MEDALS = [[1, "Primer entreno"], [5, "5 entrenos"], [10, "10 entrenos"], [25, "25 entrenos"], [50, "50 entrenos"], [100, "100 entrenos"], [200, "200 entrenos"]];
+const monday = (t, off = 0) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + off * 7); return d; };
+const daysIn = (off) => { const a = +monday(Date.now(), off), b = +monday(Date.now(), off + 1); return new Set(S.sessions.filter((s) => s.start >= a && s.start < b).map((s) => new Date(s.start).toDateString())).size; };
+function streak() { let n = daysIn(0) >= GOAL ? 1 : 0; for (let k = -1; daysIn(k) >= GOAL; k--) n++; return n; } // la semana en curso suma, pero nunca rompe la racha
+const hey = (t) => (S.settings.name ? `${t}, ${S.settings.name}` : t);
+const pickLine = (l) => l[new Date().getDate() % l.length];
+function records(ses) { // mejoras frente a cualquier entreno anterior
+  const i = S.sessions.indexOf(ses), out = [];
+  for (const slug of new Set(ses.items.map((x) => x.slug))) {
+    if (BY.get(slug).ty.includes("estira") || BY.get(slug).min) continue;
+    const se = series(slug), here = se.pts.find((p) => p.t === ses.start), before = se.pts.filter((p) => p.t < ses.start);
+    if (i >= 0 && here && before.length && here.v > Math.max(...before.map((p) => p.v)) + .01) out.push({ n: BY.get(slug).n, v: here.v, d: here.v - Math.max(...before.map((p) => p.v)), u: se.unit });
+  }
+  return out;
+}
+function cheer() {
+  const h = new Date().getHours(), hi = h < 6 ? "Buenas noches" : h < 13 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches";
+  const d = S.plan.days[today()], goal = S.plan.days.filter((x) => x.t || x.r.length).length, done = daysIn(0), st = streak();
+  const doneToday = S.sessions.some((s) => new Date(s.start).toDateString() === new Date().toDateString());
+  const line = doneToday ? pickLine(["Lo de hoy ya está hecho. Disfrútalo.", "Trabajo hecho. Ahora agua, comida y a dormir bien.", "Un día más que suma."])
+    : d.t ? pickLine(["Hoy hay partido. Calienta bien y a competir.", "Día de pista. Piernas activas y cabeza tranquila.", "Hoy se juega. Lo que haces en el gym se nota aquí."])
+    : d.r.length ? pickLine(["Hoy toca gym. Los primeros 7 minutos son los que más cuestan.", "Una serie detrás de otra. Empieza por la primera.", "Lo que entrenes hoy lo notarás en la pista.", "No hace falta un día perfecto, basta con empezar."])
+    : pickLine(["Hoy se descansa, y te lo has ganado.", "Descansar también te hace más fuerte."]);
+  const left = Math.max(0, goal - done);
+  return `<section class="cheer"><p class="hi">${esc(hey(hi))}</p><p class="ln2">${line}</p>
+${goal ? `<div class="prog" role="img" aria-label="${done} de ${goal} días de esta semana hechos">${Array.from({ length: goal }, (_, i) => `<i class="${i < done ? "on" : ""}"></i>`).join("")}</div>` : ""}
+<div class="between"><span>${done >= goal && goal ? "Semana completa" : `${done} de ${goal} días esta semana${done && left ? `, te ${left === 1 ? "queda 1" : "quedan " + left}` : ""}`}</span>${st ? `<b>Racha: ${plural(st, "semana", "semanas")}</b>` : ""}</div></section>
+${S.settings.name ? "" : `<form class="card" id="nameform"><label class="f">¿Cómo te llamas?<input id="nm" autocomplete="given-name" maxlength="30" placeholder="Tu nombre"></label><button class="btn main">Guardar</button></form>`}`;
+}
+let before = null, party = null;
+function celebrate(ses) {
+  const t = ses.tpl ? TPL[ses.tpl].t : "", rec = records(ses), n = S.sessions.length, medal = MEDALS.find((m) => m[0] === n), st = streak(), v = volume(ses);
+  const title = t === "calienta" ? hey("Listo para jugar") : t === "estira" ? hey("Bien cerrado") : hey(pickLine(["Bien hecho", "Gran trabajo", "Así se hace"]));
+  const sub = t === "calienta" ? "Ya estás caliente. A por el partido." : t === "estira" ? "Tu cuerpo te lo agradecerá mañana. Ahora agua y, si te apetece, sauna." : rec.length ? `Hoy has superado ${rec.length === 1 ? "una marca" : rec.length + " marcas"}.` : "Otra sesión en el bolsillo. La constancia es lo que cuenta.";
+  const col = ["#1f4fd1", "#cfe34a", "#b81f35", "#14703f", "#f0b90b", "#6b3fb5"];
+  open(`<div class="party"><div class="conf" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${col[i % 6]};animation-delay:${(i % 9) * 90}ms;--r:${(i * 67) % 360}deg"></i>`).join("")}</div>
+<h2>${esc(title)}</h2><p>${sub}</p>
+<div class="stats"><div><b>${nSets(ses)}</b><span class="soft">${nSets(ses) === 1 ? "serie" : "series"}</span></div><div><b>${Math.max(1, Math.round((ses.end - ses.start) / 6e4))}</b><span class="soft">min</span></div>${v ? `<div><b>${fmt(v, 0)}</b><span class="soft">kg levantados</span></div>` : `<div><b>${daysIn(0)}</b><span class="soft">${daysIn(0) === 1 ? "día" : "días"} esta semana</span></div>`}</div>
+${rec.length ? `<div class="recs"><h3>Marcas superadas</h3>${rec.map((r) => `<p><span>${esc(r.n)}</span><b>${fmt(r.v)} ${r.u} (+${fmt(r.d)})</b></p>`).join("")}${rec.some((r) => r.u === "kg") ? '<p class="soft">En kg: repetición máxima estimada.</p>' : ""}</div>` : ""}
+${medal ? `<p class="medal">${medal[1]}. ${n === 1 ? "El más difícil ya está hecho." : "Medalla conseguida."}</p>` : ""}${st > 1 ? `<p><b>${st} semanas seguidas</b> entrenando.</p>` : ""}
+<button class="btn main wide" data-a="close">Seguir</button><button class="btn text" data-a="unfinish">Volver al entreno</button></div>`, title);
+}
+const medals = () => { const n = S.sessions.length, next = MEDALS.find((m) => m[0] > n); return `<section class="card"><h2>${esc(hey("Tus medallas"))}</h2><div class="medals">${MEDALS.map(([k, l]) => `<div class="${n >= k ? "got" : ""}"><b>${k}</b><span>${n >= k ? "Conseguida" : "Faltan " + (k - n)}</span></div>`).join("")}</div><p class="soft">${next ? `Llevas ${plural(n, "entreno", "entrenos")}. La próxima, a los ${next[0]}.` : "Las tienes todas."} ${streak() ? `Racha actual: ${plural(streak(), "semana", "semanas")}.` : `Entrena ${GOAL} días en una semana para empezar una racha.`}</p></section>`; };
 
 /* ---------- Semana ---------- */
 let selDay = null, tdays = null;
@@ -187,7 +234,7 @@ function home() {
   const did = (i) => S.sessions.some((s) => s.start >= +at(i) && s.start < +at(i + 1));
   const rs = d.r.map(byId).filter(Boolean), other = S.routines.filter((r) => !d.r.includes(r.id));
   const pre = rs.filter((r) => d.t && rType(r) === "calienta");
-  return `<div class="between"><h1>${n === today() ? "Hoy, " + WD[n].toLowerCase() : WD[n]}</h1><button class="btn" data-a="planner">Cambiar plan</button></div>
+  return `${cheer()}<div class="between"><h1>${n === today() ? "Hoy, " + WD[n].toLowerCase() : WD[n]}</h1><button class="btn" data-a="planner">Cambiar plan</button></div>
 <div class="days week">${S.plan.days.map((x, i) => { const t = dayTypes(x, (id) => byId(id) && rType(byId(id))); return `<button data-a="day" data-v="${i}" aria-pressed="${i === n}" aria-label="${WD[i]}: ${t.map((k) => TYPES[k].n).join(", ")}${did(i) ? ". Entreno hecho" : ""}"><b>${i === 2 ? "X" : WD[i][0]}</b><small>${at(i).getDate()}</small>${chips(t)}${did(i) ? '<em>✓</em>' : ""}</button>`; }).join("")}</div>
 ${pre.map((r) => '<h2 class="when">Antes del partido</h2>' + rCard(r, n)).join("")}
 ${d.t ? `<section class="band solo c-tenis">${icon("tenis")}<div><h2>Día de tenis</h2><span>${rs.some((r) => !["estira", "calienta"].includes(rType(r))) ? "Juega primero y entrena después, con pesos cómodos." : "Calienta antes de jugar y estira al terminar."}</span></div></section>` : ""}
@@ -365,9 +412,11 @@ const A = {
   finish() {
     const a = S.active, items = a.items.map((i) => ({ ...i, sets: doneSets(i) })).filter((i) => i.sets.length);
     if (!items.length) return toast("Marca al menos una serie como hecha antes de terminar.");
-    undoable(`Entreno guardado: ${plural(nSets({ items }), "serie", "series")}`, () => { S.sessions.unshift({ ...a, items, end: Date.now() }); S.active = null; S.rest = null; });
-    location.hash = "progreso"; scrollTo(0, 0);
+    before = JSON.stringify(S); const done = { ...a, items, end: Date.now() };
+    S.sessions.unshift(done); S.active = null; S.rest = null; save(); party = done.id; unlock();
+    if (view() === "progreso") { render(); showParty(); } else location.hash = "progreso";
   },
+  unfinish() { if (!before) return; S = JSON.parse(before); before = null; save(); sheet.close(); location.hash = "entrenar"; },
   delSession: (id) => undoable("Entreno borrado", () => { S.sessions = S.sessions.filter((s) => s.id !== id); }),
   restMore() { S.rest = Math.max(S.rest, Date.now()) + 30000; save(); tick(); }, restEnd() { S.rest = null; save(); tick(); },
   export() {
@@ -385,11 +434,13 @@ document.addEventListener("input", (ev) => {
   if (d.f === "w" || d.f === "r") { const x = S.active.items[d.i].sets[d.k]; x[d.f] = v.trim(); const p = $(`[data-plates="${d.i}"]`); p.innerHTML = platesFor(+d.i); }
   else if (d.f === "rname") rt().name = v;
   else if (["sets", "reps", "resto"].includes(d.f)) { const n = num(v); if (n === null) return; rt().items[d.i][d.f === "resto" ? "rest" : d.f] = Math.min(d.f === "sets" ? 20 : 3600, Math.max(d.f === "resto" ? 0 : 1, Math.round(n))); }
+  else if (d.f === "name") S.settings.name = v.trim();
   else if (d.f === "bar") { const n = num(v); if (n !== null) S.settings.bar = n; }
   else if (d.f === "kbs") { const l = [...new Set(v.split(/[\s;]+/).map(num).filter((x) => x > 0 && x <= 100))].sort((a, b) => a - b); if (l.length) S.settings.kbs = l; }
   else return;
   save();
 });
+document.addEventListener("submit", (ev) => { ev.preventDefault(); if (ev.target.id === "nameform") { const v = $("#nm").value.trim(); if (v) { S.settings.name = v; save(); render(); scrollTo(0, 0); } } });
 document.addEventListener("change", async (ev) => {
   const t = ev.target, d = t.dataset;
   if (d.f === "chart") { chartEx = t.value; render(); }
@@ -427,7 +478,7 @@ function tick() {
   const r = $("#rest");
   if (S.rest) {
     const s = Math.ceil((S.rest - Date.now()) / 1000);
-    if (s <= 0) { if (s > -5) { beep(); toast("Descanso terminado. A por la siguiente."); } S.rest = null; save(); r.hidden = true; }
+    if (s <= 0) { if (s > -5) { beep(); toast(S.active && S.active.items.reduce((q, i) => q + i.sets.filter((x) => !x.done).length, 0) === 1 ? hey("Última serie") + ". Dalo todo con buena técnica." : hey(["A por la siguiente", "Vamos", "Tu turno"][nSets(S.active || { items: [] }) % 3]) + "."); } S.rest = null; save(); r.hidden = true; }
     else { if (!r.firstChild) r.innerHTML = `<span>Descanso</span><strong></strong><button data-a="restMore">+30 s</button><button data-a="restEnd">Saltar</button>`; $("strong", r).textContent = clock(s); r.hidden = false; }
   } else r.hidden = true;
   const e = $("#elapsed"); if (e && S.active) e.textContent = `${Math.floor((Date.now() - S.active.start) / 6e4)} min · ${plural(nSets(S.active), "serie hecha", "series hechas")}`;
@@ -450,7 +501,8 @@ function render() {
   });
   tick();
 }
-addEventListener("hashchange", () => { if (sheet.open) sheet.close(); render(); scrollTo(0, 0); });
+addEventListener("hashchange", () => { if (sheet.open) sheet.close(); render(); scrollTo(0, 0); showParty(); });
+function showParty() { const x = S.sessions.find((z) => z.id === party); party = null; if (x) celebrate(x); }
 if ("serviceWorker" in navigator && isSecureContext && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 let lastW = innerWidth;
 addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; if (view() === "progreso") render(); } });
