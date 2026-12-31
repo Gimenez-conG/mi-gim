@@ -30,6 +30,13 @@ const FOOD = {
   salmonah: { n: "Salmón ahumado", t: "mer", u: "g", e: 30 },
   caldo: { n: "Caldo de huesos", t: "mer", u: "ml", e: 3, f: 1 },
   kefir: { n: "Kéfir natural", t: "mer", u: "g", e: 4, k: "De oveja si hay; si no, de cabra o de vaca." },
+  panboc: { n: "Pan integral para los bocadillos", t: "mer", u: "g", e: 4, k: "Para hacerlos el domingo y congelarlos." },
+  atun: { n: "Atún claro en AOVE, lata pequeña", t: "mer", u: "latas", e: 1.1 },
+  caballa: { n: "Caballa en aceite de oliva", t: "dia", u: "latas", e: 2 },
+  pavo: { n: "Pechuga de pavo en lonchas", t: "mer", u: "g", e: 14, k: "Mira que tenga más de un 85 % de pavo." },
+  pechuga: { n: "Pechuga de pollo", t: "mer", u: "g", e: 8, k: "Asa el domingo la parte del bocadillo y congela el resto." },
+  garbanzo: { n: "Garbanzos cocidos", t: "dia", u: "g", e: 3 },
+  espinaca: { n: "Espinacas", t: "fru", u: "g", e: 4, k: "Fuera de temporada, congeladas.", },
   batido: { n: "Queso fresco batido o skyr natural", t: "mer", u: "g", e: 3 },
   pan: { n: "Pan integral", t: "mer", u: "g", e: 4, f: 1, k: "Córtalo y congélalo en raciones." },
   huevo: { n: "Huevos ecológicos", t: "ald", u: "ud", e: 0.4 },
@@ -49,14 +56,14 @@ const FOOD = {
   pistacho: { n: "Pistachos", t: "des", u: "ud", e: 0.03 },
   basicos: { n: "Básicos: café, AOVE, vinagre de manzana, sal, mantequilla y miel", t: "des", u: "" },
 };
-// Lunes a domingo; 1 desayuno, 2 comida, 3 cena. a: siempre, e: lo que se añade si ese día entrenas
-const D_BONITO = { a: { dextrin: 2, aguacate: .5, bonito: 1, brasil: 1, kefir: 125, basicos: 1 } }, D_HUEVO = { a: { dextrin: 2, huevo: 3, fruta: 1 } };
+// Lunes a domingo; 1 desayuno, 2 comida, 3 cena, 5 bocadillo. a: siempre, e: lo que se añade si ese día entrenas
+const DES = { a: { huevo: 2, fruta: 1, basicos: 1 } }; // 5 es el bocadillo
 const NEED = [
-  { 1: D_BONITO, 2: { a: { brocoli: 300, arroz: 20, gamba: 250, canamo: 10, tomate: 100, curado: 50 }, e: { arroz: 50 } }, 3: { a: { huevo: 2, calabacin: 200, trigueros: 125, jamon: 45, dextrin: 1 }, e: { patata: 200 } } },
-  { 1: D_HUEVO, 2: { a: { tomate: 200, rucula: 50, aguacate: 1, fresco: 200, kefir: 125, rojos: 125 }, e: { pan: 80 } }, 3: { a: { caldo: 200, azul: 225, patata: 200 } } },
-  { 1: D_BONITO, 2: { a: { caldo: 200, lenteja: 80, zanahoria: 100, cebolla: 1, arroz: 20, huevo: 2, kefir: 125, rojos: 125 }, e: { arroz: 30 } }, 3: { a: { caldo: 200, pollo: 200, vapor: 250, zanahoria: 100 }, e: { patata: 200 } } },
-  { 1: D_HUEVO, 3: { a: { sepia: 300, hojas: 80, pepino: 1, pimiento: 1, tomate: 150 }, e: { patata: 200 } } },
-  { 1: D_BONITO, 2: { a: { azul: 225, hojas: 80, pepino: .5, rabano: 1, aceituna: .5, curado: 50 }, e: { arroz: 70 } }, 3: { a: { mozza: 1, salmonah: 80, dextrin: 1 }, e: { pan: 80 } } },
+  { 1: DES, 5: { a: { panboc: 90, atun: 2 } }, 2: { a: { brocoli: 300, arroz: 20, gamba: 250, canamo: 10, tomate: 100, curado: 50 }, e: { arroz: 50 } }, 3: { a: { huevo: 2, calabacin: 200, trigueros: 125, jamon: 45, dextrin: 1 }, e: { patata: 200 } } },
+  { 1: DES, 5: { a: { panboc: 90, pavo: 80, curado: 30 } }, 2: { a: { tomate: 200, rucula: 50, aguacate: 1, fresco: 200, kefir: 125, rojos: 125 }, e: { pan: 80 } }, 3: { a: { caldo: 200, azul: 225, patata: 200 } } },
+  { 1: DES, 5: { a: { panboc: 90, caballa: 1 } }, 2: { a: { caldo: 200, lenteja: 80, zanahoria: 100, cebolla: 1, arroz: 20, kefir: 125, rojos: 125 }, e: { arroz: 30 } }, 3: { a: { caldo: 200, pollo: 200, vapor: 250, zanahoria: 100 }, e: { patata: 200 } } },
+  { 1: DES, 5: { a: { panboc: 90, pechuga: 130 } }, 2: { a: { garbanzo: 250, espinaca: 200, pechuga: 120, fruta: 1 } }, 3: { a: { sepia: 300, hojas: 80, pepino: 1, pimiento: 1, tomate: 150 }, e: { patata: 200 } } },
+  { 1: DES, 5: { a: { panboc: 90, atun: 2 } }, 2: { a: { azul: 225, hojas: 80, pepino: .5, rabano: 1, aceituna: .5, curado: 50 }, e: { arroz: 70 } }, 3: { a: { mozza: 1, salmonah: 80, dextrin: 1 }, e: { pan: 80 } } },
   { 1: { a: { dextrin: 2, jamon: 40, fruta: 1 } }, 2: { a: { carne: 200, hojas: 80, pepino: .5, pimiento: 1, tomate: 100, huevo: 2, aguacate: .5 }, e: { patata: 200 } }, 3: { a: {}, e: { huevo: 2, vapor: 200, arroz: 60 } } },
   { 1: { a: { dextrin: 2, huevo: 3, aguacate: .5, fruta: 1 } }, 2: { a: { berberecho: 1, aceituna: .5, anchoa: 1, marisco: 300 }, e: { patata: 200 } }, 3: { a: { caldo: 200, huevo: 3, vapor: 150 }, e: { patata: 200 } } },
 ];

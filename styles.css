@@ -243,3 +243,4 @@ h1{font-family:var(--disp);font-size:2rem;letter-spacing:0}h2{font-size:1.125rem
 .cd span{margin-top:12px;display:grid;justify-items:center;width:36px;padding:4px 0;border-radius:4px;font-size:.8125rem;line-height:1.2;border:2px solid transparent}.cd b{font-family:var(--disp);font-size:1.25rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .cd .hoy span{border-color:#fff}.cd [aria-pressed=true] span{background:#fff;color:#8c3b21}.cd em{font-style:normal;font-size:.8125rem;font-weight:600;height:16px;line-height:16px;margin-top:4px}
 .cfoot{font-size:.875rem;border-top:2px solid #fff;padding-top:12px}
+.hours{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px}.hours dt{font-weight:600;font-variant-numeric:tabular-nums}.hours dd{margin:0}.tipsl{color:var(--soft);font-size:.875rem}.wc.none{background:none;color:var(--soft);align-items:center;justify-content:center}.sheet .hours{font-size:1rem}

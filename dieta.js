@@ -2,29 +2,30 @@
 /* Dieta semanal, de lunes a domingo. h: momento, n: nombre, l: lo que pone tu hoja, m: ajuste propuesto, ay: ayuno. */
 const PAN = "2 tostadas Dextrin de lino";
 const CAFE = { h: "7 h", n: "Al levantarte", l: ["Café solo"] };
-const NUEZ = "Nueces de Brasil: 1 en lugar de 4. Tienen muchísimo selenio y con 4 puedes pasarte del máximo diario.";
-const BAR = "En cafetería: bocadillo integral de tortilla (2 huevos), o vegetal de atún o bonito";
 const ENSALADA = "Ensalada de hojas verdes, pepino, pimiento verde y rojo, y tomate";
 const ALINO = "Aliño: 10 ml de AOVE, vinagre de manzana y una pizca de sal";
 const AZUL = "200-250 g de pescado azul a la plancha o al horno (boquerón, atún, bonito, caballa, salmón, sardina…)";
 const KEFIR = "Postre: 125 g de kéfir de oveja con 125 g de frutos rojos";
-const bonito = { h: "Mañana", n: "Desayuno", l: ["Café solo", PAN, "½ aguacate y 2 filetes de bonito en AOVE", "4 nueces de Brasil", BAR], m: ["Añade un kéfir: más proteína para ganar músculo.", NUEZ] };
-const huevos = { h: "Mañana", n: "Desayuno", l: ["Café solo", PAN, "2 huevos: tortilla, revueltos, poché o cocidos", "AOVE", BAR], m: ["3 huevos en lugar de 2, y una pieza de fruta."] };
+const bonito = { h: "6 h", n: "Desayuno en casa", l: ["Café solo", "Tortilla de 2 huevos en AOVE"], m: ["Añade una pieza de fruta."] };
+const huevos = bonito;
+// Bocadillos de lunes a viernes: se hacen el domingo y se congelan. Rellenos que aguantan bien el congelador
+const BOCATA = [["atún claro", "2 latas pequeñas de atún claro, escurrido"], ["pavo y queso", "80 g de pechuga de pavo y 30 g de queso de oveja"], ["caballa", "1 lata de caballa en aceite de oliva, escurrida"], ["pollo asado", "La mitad de una pechuga grande de pollo asada, en láminas"], ["atún claro", "2 latas pequeñas de atún claro, escurrido"]];
+const BOCATA_TIPS = ["Pan integral, unos 90 g por bocadillo, con un chorrito de AOVE.", "Sin tomate, lechuga ni mayonesa: no aguantan el congelador. Llévalos aparte.", "Envuelve cada uno bien cerrado, con el día escrito.", "Cada noche, pasa el de mañana del congelador a la nevera."];
 const DIETA = [
   [CAFE, bonito,
-    { h: "Mediodía", n: "Comida", l: ["Bimi y brócoli salteados en AOVE", "20 g de arroz integral (en crudo)", "250 g de langostinos o gambas", "Semillas de cáñamo y tomates cherry", "Postre: 50 g de queso de oveja"], c: "Arroz: 60-80 g en crudo en lugar de 20." },
+    { h: "15 h", n: "Comida", l: ["Bimi y brócoli salteados en AOVE", "20 g de arroz integral (en crudo)", "250 g de langostinos o gambas", "Semillas de cáñamo y tomates cherry", "Postre: 50 g de queso de oveja"], c: "Arroz: 60-80 g en crudo en lugar de 20." },
     { h: "Noche", n: "Cena", l: ["2 huevos rotos sobre calabacín y espárragos trigueros", "100 g de jamón ibérico en virutas", "1 tostada Dextrin de lino", "AOVE"], m: ["Jamón: con 40-50 g basta, es mucha sal."], c: "Añade una patata mediana." }],
   [CAFE, huevos,
-    { h: "Mediodía", n: "Comida", l: ["Ensalada de tomate con rúcula, 1 aguacate y albahaca", "200 g de requesón, mató o queso fresco de oveja", ALINO, KEFIR], c: "Añade pan integral (unos 80 g) o un bol de garbanzos: esta comida casi no lleva hidratos." },
+    { h: "15 h", n: "Comida", l: ["Ensalada de tomate con rúcula, 1 aguacate y albahaca", "200 g de requesón, mató o queso fresco de oveja", ALINO, KEFIR], c: "Añade pan integral (unos 80 g) o un bol de garbanzos: esta comida casi no lleva hidratos." },
     { h: "Noche", n: "Cena", l: ["200 ml de caldo de huesos", AZUL, "1 patata mediana hervida o al caliu, con mantequilla, o en puré"] }],
   [CAFE, bonito,
-    { h: "Mediodía", n: "Comida", l: ["200 ml de caldo de huesos", "Lentejas guisadas con verduras", "20 g de arroz integral (en crudo)", KEFIR], m: ["Añade 2 huevos duros: es la comida con menos proteína."], c: "Arroz: 40-60 g en crudo con las lentejas." },
+    { h: "15 h", n: "Comida", l: ["200 ml de caldo de huesos", "Lentejas guisadas con verduras", "20 g de arroz integral (en crudo)", KEFIR], c: "Arroz: 40-60 g en crudo con las lentejas." },
     { h: "Noche", n: "Cena", l: ["200 ml de caldo de huesos", "200 g de contramuslo de pavo o pollo", "Verdura al vapor con zanahoria", ALINO], c: "Añade patata, boniato o arroz." }],
   [CAFE, huevos,
-    { h: "Mediodía", n: "Comida", l: ["Menú del día (tu hoja no detalla nada)"], m: ["Elige: verdura o legumbre de primero, pescado o carne a la plancha de segundo y fruta de postre."], c: "Pide arroz, patata, pasta o legumbre como parte del menú." },
+    { h: "15 h", n: "Comida", l: ["250 g de garbanzos cocidos con espinacas", "120 g de pollo en tiras", "Una pieza de fruta"], m: ["Plato propuesto: tu hoja deja libre la comida del jueves."] },
     { h: "Noche", n: "Cena", l: ["300 g de sepia, calamar o pulpo, en 10 ml de AOVE", ENSALADA], c: "Añade patata cocida o pan: tal como está, no repone energía." }],
   [CAFE, bonito,
-    { h: "16 h", n: "Comida", l: [AZUL, "Hojas verdes, pepino, rábanos y 5-7 aceitunas", ALINO, "Postre: 50 g de queso de oveja"], c: "Añade 60-80 g de arroz o pasta en crudo, o 300 g de patata. Es el cambio más importante si juegas de noche." },
+    { h: "15 h", n: "Comida", l: [AZUL, "Hojas verdes, pepino, rábanos y 5-7 aceitunas", ALINO, "Postre: 50 g de queso de oveja"], c: "Añade 60-80 g de arroz o pasta en crudo, o 300 g de patata. Es el cambio más importante si juegas de noche." },
     { h: "Noche", n: "Cena libre, con conciencia", l: ["Mozzarella de búfala y salmón ahumado", "Tostada Dextrin de lino", "Especias al gusto"], c: "Después de jugar no te vayas a la cama sin cenar: añade pan, patata o fruta." }],
   [CAFE,
     { h: "Mañana", n: "Desayuno", l: ["Cortado", PAN, "4 lonchas de jamón ibérico", "AOVE"], m: ["Añade una pieza de fruta."] },
@@ -44,11 +45,11 @@ const FUEL = (h) => ({
 });
 // Para el calendario: desayuno, comida, cena, y lo que se añade a comida y cena si entrenas
 const DIETA_CORTA = [
-  ["Bonito y aguacate", "Langostinos, brócoli y arroz", "Huevos rotos con jamón", "más arroz", "patata"],
-  ["Huevos y tostadas", "Ensalada con queso fresco", "Pescado azul con patata", "pan o garbanzos", ""],
-  ["Bonito y aguacate", "Lentejas con arroz", "Pollo con verdura", "más arroz", "patata"],
-  ["Huevos y tostadas", "Menú del día", "Sepia o pulpo con ensalada", "arroz o pasta", "patata o pan"],
-  ["Bonito y aguacate", "Pescado azul con ensalada", "Cena libre", "arroz o pasta", "pan o patata"],
+  ["Tortilla y café", "Langostinos, brócoli y arroz", "Huevos rotos con jamón", "más arroz", "patata"],
+  ["Tortilla y café", "Ensalada con queso fresco", "Pescado azul con patata", "pan o garbanzos", ""],
+  ["Tortilla y café", "Lentejas con arroz", "Pollo con verdura", "más arroz", "patata"],
+  ["Tortilla y café", "Garbanzos con espinacas y pollo", "Sepia o pulpo con ensalada", "", "patata o pan"],
+  ["Tortilla y café", "Pescado azul con ensalada", "Cena libre", "arroz o pasta", "pan o patata"],
   ["Jamón y tostadas", "Carne con ensalada", "Ayuno", "patata", "cena, no ayunes"],
-  ["Huevos y aguacate", "Vermut y marisco", "Caldo y huevo", "patata o pan", "patata"],
+  ["Huevos y aguacate", "Vermut y marisco", "Caldo y huevos", "patata o pan", "patata"],
 ];

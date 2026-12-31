@@ -28,14 +28,14 @@ const eq = (e) => e.q.map((m) => DB.equipment[m] || m).join(", ");
 
 /* ---------- Estado ---------- */
 const KEY = "mi-gym-v1";
-const blank = () => ({ routines: [], sessions: [], active: null, favs: [], vids: {}, diary: {}, weeks: {}, shop: { people: 1.5, store: {}, price: {}, lists: {} }, books: [], rest: null, plan: null, work: null, settings: { name: "", media: !DB.nomedia, bar: 20, kbs: [8, 12, 16, 20, 24], hour: 18, goal: 12 } });
+const blank = () => ({ routines: [], sessions: [], active: null, favs: [], vids: {}, diary: {}, weeks: {}, shop: { people: 1.5, store: {}, price: {}, lists: {} }, books: [], rest: null, plan: null, work: null, settings: { name: "", media: !DB.nomedia, bar: 20, kbs: [8, 12, 16, 20, 24], hour: 19, sched: 2, goal: 12 } });
 const inR = (v, a, b) => { const n = num(v); return n !== null && n >= a && n <= b ? n : null; };
 function cleanDiary(o) {
   const out = {};
   for (const [k, v] of Object.entries(o && typeof o === "object" ? o : {})) {
     if (!/^\d{4}-\d\d-\d\d$/.test(k) || !v || typeof v !== "object") continue;
     const r = { food: [...new Set(Array.isArray(v.food) ? v.food : [])].filter((x) => Number.isInteger(x) && x >= 0 && x < 9), note: String(v.note || "").slice(0, 500) };
-    for (const [f, a, b] of [["water", 0, 30], ["sleep", 0, 24], ["kg", 30, 250], ["energy", 1, 5], ["knee", 0, 10], ["back", 0, 10]]) { const n = inR(v[f], a, b); if (n !== null) r[f] = n; }
+    for (const [f, a, b] of [["water", 0, 30], ["sleep", 0, 24], ["kg", 30, 250], ["waist", 50, 200], ["energy", 1, 5], ["knee", 0, 10], ["back", 0, 10]]) { const n = inR(v[f], a, b); if (n !== null) r[f] = n; }
     out[k] = r;
   }
   return out;
@@ -68,7 +68,7 @@ function clean(o) { // valida lo que llega de una copia de seguridad
     sessions: o.sessions.map(ses).sort((a, b) => b.start - a.start),
     active: o.active ? ses(o.active) : null,
     favs: (o.favs || []).filter((s) => BY.has(s)),
-    rest: num(o.rest), settings: { name: String(o.settings?.name || "").slice(0, 30), media: !DB.nomedia && o.settings?.media !== false, bar: num(o.settings?.bar) ?? 20, kbs: kbs.length ? kbs : [8, 12, 16, 20, 24], hour: Math.round(inR(o.settings?.hour, 8, 22) ?? 18), goal: Math.round(inR(o.settings?.goal, 1, 365) ?? 12) },
+    rest: num(o.rest), settings: { name: String(o.settings?.name || "").slice(0, 30), media: !DB.nomedia && o.settings?.media !== false, bar: num(o.settings?.bar) ?? 20, kbs: kbs.length ? kbs : [8, 12, 16, 20, 24], sched: 2, hour: o.settings?.sched === 2 ? Math.round(inR(o.settings.hour, 8, 22) ?? 19) : 19, goal: Math.round(inR(o.settings?.goal, 1, 365) ?? 12) },
   };
 }
 let S, broken = false;
@@ -275,8 +275,9 @@ const dSessions = (off = dOff) => S.sessions.filter((x) => new Date(x.start).toD
 const NM = 5; // ingestas al día
 function meals(off = dOff) { // en orden de reloj; i es la posición con la que se guarda
   const w = dWd(off), h = S.settings.hour, load = dLoad(off), hard = load !== "descanso", D = DIETA[w], [sb, sl, sn, pl, pn] = DIETA_CORTA[w];
-  const snack = { h: `${h - 1} h`, n: "Merienda", ...(hard ? { l: [w === 4 ? "Un plátano: la comida del viernes es a las 16 h" : "Un plátano o una tostada con miel", ...(w === 4 ? [] : ["200 g de queso fresco batido o skyr"])], m: ["Merienda nueva, no está en tu hoja. Te da energía para entrenar y proteína."] } : { l: ["200 g de queso fresco batido o skyr", "Opcional: 12-15 pistachos o una fruta"], m: ["Merienda nueva: proteína para mantener músculo mientras pierdes grasa."] }) };
-  const list = [{ ...D[0], i: 0, s: "Café solo" }, { ...D[1], i: 1, s: sb }, { ...D[2], i: 2, s: sl, p: hard && pl }, { ...snack, i: 4, s: hard ? (w === 4 ? "Plátano" : "Plátano y queso batido") : "Queso batido" }, { ...D[3], h: `${Math.min(23, h + 2)}:30 h`, i: 3, s: sn, p: hard && pn }];
+  const snack = { h: `${h - 1} h`, n: "Merienda", ...(hard ? { l: ["Un plátano", "200 g de queso fresco batido o skyr"], m: ["Merienda nueva, no está en tu hoja. Te da energía para entrenar y proteína."] } : { l: ["200 g de queso fresco batido o skyr", "Opcional: 12-15 pistachos o una fruta"], m: ["Merienda nueva: proteína para mantener músculo mientras pierdes grasa."] }) };
+  const first = w < 5 ? [{ ...D[1], i: 1, s: sb }, { i: 5, h: "Media mañana", n: "Bocadillo de " + BOCATA[w][0], l: ["Unos 90 g de pan integral con AOVE", BOCATA[w][1]], s: "Bocadillo de " + BOCATA[w][0] }] : [{ ...D[0], i: 0, s: "Café solo" }, { ...D[1], i: 1, s: sb }];
+  const list = [...first, { ...D[2], i: 2, s: sl, p: hard && pl }, { ...snack, i: 4, s: hard ? "Plátano y queso batido" : "Queso batido" }, { ...D[3], h: `${Math.min(23, h + 2)} h`, i: 3, s: sn, p: hard && pn }];
   return h >= 15 ? list : list.map((x) => (x.i === 4 ? { ...x, h: "Antes de entrenar" } : x.i === 3 ? { ...x, h: "Noche" } : x));
 }
 function diaryWarn() {
@@ -286,6 +287,12 @@ function diaryWarn() {
   if (x.sleep !== undefined && x.sleep < 6 && load !== "descanso") out.push("Has dormido poco: entrena más suave y quita una serie por ejercicio.");
   return out.map((t) => `<p class="warn">${t}</p>`).join("");
 }
+function timeline() { // días laborables
+  const h = S.settings.hour, l = dLoad(), w = dWd(); if (w > 4 || h < 19) return "";
+  const r = [["6 h", "Desayuno en casa"], ["7-15 h", "Trabajo, con el bocadillo a media mañana"], ["15 h", "Comida"], ["16-19 h", `Trabajo, con la merienda a las ${h - 1} h`], ...(l === "descanso" ? [] : [[`${h} h`, l === "tenis" ? "Tenis" : "Gym"]]), [`${Math.min(23, h + 2)} h`, w < 4 ? "Cena. Pasa el bocadillo de mañana a la nevera" : "Cena"]];
+  return `<section class="card"><h2>Tu horario</h2><dl class="hours">${r.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></section>`;
+}
+const sandwiches = () => dWd() !== 6 ? "" : `<section class="card"><h2>Hoy, los 5 bocadillos de la semana</h2><dl class="hours">${BOCATA.map((b, i) => `<dt>${WD[i]}</dt><dd>${b[1]}</dd>`).join("")}</dl><ul class="tipsl">${BOCATA_TIPS.map((x) => `<li>${x}</li>`).join("")}</ul></section>`;
 function dayView() {
   const x = dRead(), wd = dWd(), load = dLoad(), did = dSessions(), hard = load !== "descanso", name = { tenis: "Día de tenis", gym: "Día de gym", descanso: "Día de descanso" }[load];
   const rs = (wkDays(dOff)?.[wd].r || []).map(byId).filter(Boolean), t = dOff === 0 ? "Hoy" : dOff === -1 ? "Ayer" : dOff === 1 ? "Mañana" : WD[wd];
@@ -294,14 +301,14 @@ function dayView() {
   return `<div class="top between"><button class="icon" data-a="dday" data-v="-1" aria-label="Día anterior">←</button><div style="text-align:center"><h2>${t}</h2><p class="soft">${dDate().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</p></div><div class="row" style="gap:0;flex-wrap:nowrap"><button class="icon" data-a="dday" data-v="1" aria-label="Día siguiente">→</button>${X()}</div></div>
 <section class="rc c-${load === "gym" ? "fuerza" : load}"><div class="band">${icon(load === "gym" ? "fuerza" : load)}<div><h2>${name}</h2><span>${did.length ? "Hecho: " + esc(did.map((s) => s.name).join(", ")) : rs.length ? esc(rs.map((r) => r.name).join(", ")) : S.plan ? "Recuperar también es entrenar" : "Elige un plan en Entrenar para adaptar la comida"}</span></div></div>
 <dl class="fuel">${FUEL(S.settings.hour)[load].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></section>
-${rs.length ? `<h2>Entreno</h2>${rs.map((r) => `<details class="card rout"><summary>${esc(r.name)} <span class="soft">unos ${mins(r)} min</span></summary><ul>${r.items.map((z) => { const e = BY.get(z.slug); return `<li>${esc(e.n)} <span class="soft">${z.sets} × ${z.reps} ${unit(e)}</span></li>`; }).join("")}</ul></details>`).join("")}${dOff === 0 ? '<a class="btn main" href="#entrenar">Ir a entrenar</a>' : ""}` : ""}
+${timeline()}${sandwiches()}${rs.length ? `<h2>Entreno</h2>${rs.map((r) => `<details class="card rout"><summary>${esc(r.name)} <span class="soft">unos ${mins(r)} min</span></summary><ul>${r.items.map((z) => { const e = BY.get(z.slug); return `<li>${esc(e.n)} <span class="soft">${z.sets} × ${z.reps} ${unit(e)}</span></li>`; }).join("")}</ul></details>`).join("")}${dOff === 0 ? '<a class="btn main" href="#entrenar">Ir a entrenar</a>' : ""}` : ""}
 <h2>Qué comer</h2>${wd === 5 ? '<a class="btn" href="#compra">Hoy toca compra: ver la lista</a>' : ""}
 ${meals().map((c) => { const i = c.i, m = [...(hard && c.c ? [c.c] : []), ...(c.m || [])]; return `<section data-m="${i}" class="card meal ${x.food.includes(i) ? "ate" : ""}"><div class="between"><div><h3>${c.n}</h3><p class="soft">${c.h}</p></div>${fut ? "" : `<button class="check" data-a="ate" data-v="${i}" aria-pressed="${x.food.includes(i)}" aria-label="${c.n}: hecho">✓</button>`}</div><ul>${c.l.map((z) => `<li>${z}</li>`).join("")}</ul>${m.length ? `<div class="adj"><b>Ajuste propuesto</b>${m.map((z) => `<p>${z}</p>`).join("")}</div>` : ""}</section>`; }).join("")}
 <details><summary>Consejos de tu hoja</summary><ul class="tipsl">${DIETA_TIPS.map((z) => `<li>${z}</li>`).join("")}</ul></details>
 ${fut ? '<p class="soft">Podrás apuntar cómo estás cuando llegue el día.</p>' : `<section class="card"><h2>Cómo estás</h2><div id="dwarn">${diaryWarn()}</div>
 <div class="between"><div><h3>Agua</h3><p class="soft">${plural(x.water || 0, "vaso", "vasos")} de 250 ml</p></div><div class="row"><button class="btn" data-a="water" data-v="-1" aria-label="Quitar un vaso" ${x.water ? "" : "disabled"}>−</button><button class="btn main" data-a="water" data-v="1" aria-label="Añadir un vaso">+ Vaso</button></div></div>
 <div><h3>Energía</h3><div class="energy" role="group" aria-label="Energía, de 1 a 5">${["Muy baja", "Baja", "Normal", "Buena", "Muy buena"].map((l, i) => `<button data-a="energy" data-v="${i + 1}" aria-pressed="${x.energy === i + 1}" aria-label="${l}">${i + 1}</button>`).join("")}</div></div>
-<div class="two"><label class="f">Horas de sueño<input inputmode="decimal" data-f="dv" data-v="sleep" value="${x.sleep === undefined ? "" : esc(fmt(x.sleep))}"></label><label class="f">Peso (kg)<input inputmode="decimal" data-f="dv" data-v="kg" value="${x.kg === undefined ? "" : esc(fmt(x.kg))}"></label>${scale("knee", "Molestia de rodilla")}${scale("back", "Molestia lumbar")}</div>
+<div class="two"><label class="f">Horas de sueño<input inputmode="decimal" data-f="dv" data-v="sleep" value="${x.sleep === undefined ? "" : esc(fmt(x.sleep))}"></label><label class="f">Peso (kg)<input inputmode="decimal" data-f="dv" data-v="kg" value="${x.kg === undefined ? "" : esc(fmt(x.kg))}"></label><label class="f">Cintura (cm)<input inputmode="decimal" data-f="dv" data-v="waist" value="${x.waist === undefined ? "" : esc(fmt(x.waist))}"></label>${scale("knee", "Molestia de rodilla")}${scale("back", "Molestia lumbar")}</div>
 <label class="f">Notas<textarea data-f="dnote" rows="3" maxlength="500">${esc(x.note)}</textarea></label></section>`}
 <p class="soft">Los ajustes son orientativos y no sustituyen a tu nutricionista. Consúltalos si tomas medicación o tienes alguna enfermedad.</p>`;
 }
@@ -318,11 +325,11 @@ function week() {
   const mon = calOff * 7 - dWd(0), days = [0, 1, 2, 3, 4, 5, 6].map((i) => mon + i), M = days.map(meals), h = S.settings.hour;
   const go = (o, i, cls, html, lab) => `<button class="wc ${cls} ${o === 0 ? "hoy" : ""}" data-a="dopen" data-v="${o}" data-i="${i}" aria-label="${WD[dWd(o)]}, ${lab}">${html}</button>`;
   const row = (label, hour, cells) => `<div class="wl"><b>${label}</b>${hour ? `<span>${hour}</span>` : ""}</div>${cells.join("")}`;
-  const food = (k, label, hour) => row(label, hour, days.map((o, d) => { const c = M[d][k], ate = dRead(o).food.includes(c.i); return go(o, c.i, ate ? "ate" : "", `${c.s}${c.p ? `<strong>+ ${c.p}</strong>` : ""}${ate ? "<em>✓</em>" : ""}`, `${label}: ${c.s}${c.p ? " más " + c.p : ""}${ate ? ", hecho" : ""}`); }));
+  const food = (k, label, hour) => row(label, hour, days.map((o, d) => { const c = M[d].find((x) => x.i === k); if (!c) return '<div class="wc none">–</div>'; const ate = dRead(o).food.includes(c.i); return go(o, c.i, ate ? "ate" : "", `${c.s}${c.p ? `<strong>+ ${c.p}</strong>` : ""}${ate ? "<em>✓</em>" : ""}`, `${label}: ${c.s}${c.p ? " más " + c.p : ""}${ate ? ", hecho" : ""}`); }));
   const train = row("Entreno", `${h} h`, days.map((o) => { const l = dLoad(o), did = dSessions(o).length > 0, r = (wkDays(o)?.[dWd(o)].r || []).map(byId).find((x) => x && !["estira", "calienta"].includes(rType(x))), t = l === "gym" ? r.name.replace(/:.*/, "") : dayName[l]; return go(o, "", "tr c-" + (l === "gym" ? "fuerza" : l), `${icon(l === "gym" ? "fuerza" : l)}<b>${esc(t)}</b>${did ? "<em>✓</em>" : ""}`, `entreno: ${esc(t)}${did ? ", hecho" : ""}`); }));
   const d0 = dDate(days[0]), d6 = dDate(days[6]), f = (d) => day(d);
-  return { title: (calOff === 0 ? "Esta semana, " : calOff === 1 ? "Semana que viene, " : "") + `${f(d0)} al ${f(d6)}`, html: `<div class="wg" tabindex="0" role="group" aria-label="Semana con tus ingestas"><div class="wl"></div>${days.map((o) => { const x = dRead(o); return `<button class="wh ${o === 0 ? "hoy" : ""}" data-a="dopen" data-v="${o}">${WD[dWd(o)].slice(0, 3)} ${dDate(o).getDate()}${x.knee >= 5 || x.back >= 5 ? '<em class="k pain" aria-label="Con molestias">!</em>' : ""}</button>`; }).join("")}${food(1, "Desayuno", "")}${food(2, "Comida", "")}${food(3, "Merienda", h >= 15 ? `${h - 1} h` : "")}${h >= 15 ? train : ""}${food(4, "Cena", h >= 15 ? `${Math.min(23, h + 2)}:30 h` : "")}${h >= 15 ? "" : train}</div>
-<p class="soft">Desliza para ver los demás días y toca una casilla para abrirla. En azul, lo que añadiría a tu hoja por entrenar ese día.</p>` };
+  return { title: (calOff === 0 ? "Esta semana, " : calOff === 1 ? "Semana que viene, " : "") + `${f(d0)} al ${f(d6)}`, html: `<div class="wg" tabindex="0" role="group" aria-label="Semana con tus ingestas"><div class="wl"></div>${days.map((o) => { const x = dRead(o); return `<button class="wh ${o === 0 ? "hoy" : ""}" data-a="dopen" data-v="${o}">${WD[dWd(o)].slice(0, 3)} ${dDate(o).getDate()}${x.knee >= 5 || x.back >= 5 ? '<em class="k pain" aria-label="Con molestias">!</em>' : ""}</button>`; }).join("")}${food(1, "Desayuno", "6 h")}${food(5, "Bocadillo", "Media mañana")}${food(2, "Comida", "15 h")}${food(4, "Merienda", h >= 15 ? `${h - 1} h` : "")}${h >= 15 ? train : ""}${food(3, "Cena", h >= 15 ? `${Math.min(23, h + 2)} h` : "")}${h >= 15 ? "" : train}</div>
+<p class="soft">Desliza para ver los demás días y toca una casilla para abrirla. En color arcilla y con un +, lo que añadiría a tu hoja por entrenar ese día.</p>` };
 }
 const calTabs = () => `<div class="seg" role="group" aria-label="Vista">${[["sem", "Semana"], ["mes", "Mes"]].map(([k, l]) => `<button data-a="cmode" data-v="${k}" aria-pressed="${calMode === k}">${l}</button>`).join("")}</div>`;
 function calendar() {
@@ -343,7 +350,8 @@ function calendar() {
 ${calOff ? '<button class="btn" data-a="cmon" data-v="0">Volver a este mes</button>' : ""}
 ${last7()}`;
 }
-const weight = () => { const pts = Object.entries(S.diary).filter((x) => x[1].kg).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => ({ t: +new Date(k + "T12:00"), v: v.kg })); return pts.length ? `<section class="card"><h2>Tu peso</h2>${line({ pts, unit: "kg", label: "Peso" })}<p class="soft">Mira la tendencia, no el dato de un día. Entre 0,2 y 0,5 kg menos por semana es un buen ritmo para perder grasa sin perder músculo.</p></section>` : ""; };
+const trend = (k) => Object.entries(S.diary).filter((x) => x[1][k]).sort((a, b) => a[0].localeCompare(b[0])).map(([d, v]) => ({ t: +new Date(d + "T12:00"), v: v[k] }));
+const weight = () => { const kg = trend("kg"), cm = trend("waist"); return `${kg.length ? `<section class="card"><h2>Tu peso</h2>${line({ pts: kg, unit: "kg", label: "Peso" })}<p class="soft">Mira la tendencia, no el dato de un día. Entre 0,2 y 0,5 kg menos por semana es un buen ritmo para perder grasa sin perder músculo.</p></section>` : ""}<section class="card"><h2>Tu cintura</h2>${cm.length ? line({ pts: cm, unit: "cm", label: "Cintura" }) : ""}<p class="soft">Mídela cada domingo en ayunas, a la altura del ombligo y sin meter barriga. Apúntala en el día, en «Cómo estás». Los abdominales fortalecen, pero no queman la grasa de esa zona: baja con la comida, la fuerza y moverte más.</p><ul class="tipsl"><li>Camina 30 minutos el día de descanso y 10 o 15 después de comer, si puedes.</li><li>El alcohol, los refrescos y el picoteo son lo primero que conviene recortar.</li><li>Si en 3 o 4 semanas no baja, quita media ración de pan, arroz o patata en la cena de los días sin deporte.</li></ul></section>`; };
 const last7 = () => `<section class="card"><h2>Últimos 7 días</h2><table class="wk7"><tr><th>Día</th><th>Comidas</th><th>Agua</th><th>Sueño</th><th>Energía</th><th>Rodilla</th><th>Lumbar</th></tr>${[0, 1, 2, 3, 4, 5, 6].map((k) => { const y = dRead(-k), v = (n) => (n === undefined ? "–" : fmt(n)); return `<tr><td>${WD[dWd(-k)].slice(0, 3)}${dSessions(-k).length ? " ✓" : ""}</td><td>${y.food.length}/${NM}</td><td>${v(y.water)}</td><td>${v(y.sleep)}</td><td>${v(y.energy)}</td><td>${v(y.knee)}</td><td>${v(y.back)}</td></tr>`; }).join("")}</table><p class="soft">✓ Día con entreno registrado.</p></section>${weight()}`;
 const openDay = () => { open(dayView(), "Detalle del día"); sheet.dataset.day = "1"; };
 function dayRefresh() { save(); if (!sheet.open || !sheet.dataset.day) return render(); const y = sheet.scrollTop, op = [...sheet.querySelectorAll("details")].map((d) => d.open); keep(openDay); sheet.querySelectorAll("details").forEach((d, i) => (d.open = !!op[i])); sheet.scrollTop = y; }
@@ -356,14 +364,14 @@ const shopList = () => S.shop.lists[shopKey()] || { done: [], extra: [] };
 const shopMut = () => (S.shop.lists[shopKey()] ??= { done: [], extra: [], paid: {}, ticket: {} });
 const qty = (n, u) => { if (!u) return ""; if (u === "g") { n = Math.ceil(n / 50) * 50; return n >= 1000 ? fmt(n / 1000, 2) + " kg" : n + " g"; } if (u === "ml") return n >= 1000 ? fmt(n / 1000, 1) + " l" : n + " ml"; n = Math.ceil(n); return n + " " + (n === 1 ? { piezas: "pieza", latas: "lata" }[u] || u : { manojo: "manojos", bote: "botes" }[u] || u); };
 const eur = (n) => n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
-const MEAL = { 1: "desayuno", 2: "comida", 3: "cena", 4: "merienda" };
+const MEAL = { 1: "desayuno", 2: "comida", 3: "cena", 4: "merienda", 5: "bocadillo" };
 function shopItems() {
   const m0 = shopMon(), month = dDate(m0 - 2).getMonth() + 1, sum = {}, use = {};
   const add = (o, i, meal) => { for (const [k, v] of Object.entries(o || {})) { sum[k] = (sum[k] || 0) + v; const t = `${WD[i].slice(0, 3)} ${MEAL[meal]}`; if (!(use[k] ??= []).includes(t)) use[k].push(t); } };
   for (let i = 0; i < 7; i++) {
     const hard = dLoad(m0 + i) !== "descanso";
-    for (const k of [1, 2, 3]) { add(NEED[i][k]?.a, i, k); if (hard) add(NEED[i][k]?.e, i, k); }
-    add(hard ? (i === 4 ? { platano: 1 } : { platano: 1, batido: 200 }) : { batido: 200, pistacho: 15 }, i, 4);
+    for (const k of [1, 5, 2, 3]) { add(NEED[i][k]?.a, i, k); if (hard) add(NEED[i][k]?.e, i, k); }
+    add(hard ? { platano: 1, batido: 200 } : { batido: 200, pistacho: 15 }, i, 4);
   }
   return Object.entries(FOOD).filter(([k]) => sum[k]).map(([k, f]) => {
     const sw = f.s?.(month), n = sum[k] * (f.f ? S.shop.people : Math.floor(S.shop.people)), div = f.u === "g" || f.u === "ml" ? 1000 : 1, real = f.u === "g" ? Math.ceil(n / 50) * 50 : Math.ceil(n), mine = S.shop.price[k];
@@ -389,7 +397,7 @@ ${S.shop.people % 1 ? '<p class="soft">La media ración extra es solo de lo que 
 ${Object.entries(SHOPS).map(([k, n]) => { const l = its.filter((x) => x.t === k), e = l.reduce((a, x) => a + x.est, 0), p = L.ticket[k] ?? l.reduce((a, x) => a + (L.paid[x.id] || 0), 0); return l.length ? `<section class="card shop"><div class="between"><h2>${n}</h2>${pr ? money("ticket", k, L.ticket[k], "Total del tique de " + n) : k === "des" ? "" : `<span class="soft">${p ? eur(p) : "≈ " + eur(e)}</span>`}</div>${pr ? '<p class="soft">Arriba, el total del tique. Debajo, cada producto si quieres detallarlo.</p>' : ""}<div>${l.map(row).join("")}</div></section>` : ""; }).join("")}
 <section class="card shop"><h2>Otras cosas</h2>${L.extra.length ? `<div>${L.extra.map((x) => `<div class="buy ${x.ok ? "ok" : ""}"><label><input type="checkbox" data-f="buyx" data-v="${esc(x.id)}" ${x.ok ? "checked" : ""}><span><b>${esc(x.n)}</b></span></label>${pr ? money("paidx", x.id, x.p, "Pagado por " + x.n) : `${x.p ? `<strong>${eur(x.p)}</strong>` : ""}<button class="icon" data-a="sdel" data-v="${esc(x.id)}" aria-label="Quitar ${esc(x.n)}">×</button>`}</div>`).join("")}</div>` : ""}<form id="extraform" class="addx"><input aria-label="Añadir a la lista" placeholder="Por ejemplo, papel de cocina" maxlength="60" autocomplete="off"><button class="btn main">Añadir</button></form></section>
 ${past.length ? `<section class="card"><h2>Gasto por semana</h2><table>${past.map(([k, v]) => { const d = new Date(k + "T12:00"); return `<tr><td>Semana ${weekNo(d)}, ${day(d)}</td><td style="text-align:right">${eur(v)}</td></tr>`; }).join("")}</table></section>` : ""}
-<p class="soft">Los precios con ≈ son una estimación propia, no los de cada tienda, hasta que apuntes los tuyos. El estimado no incluye la despensa. La comida del jueves no está, porque comes de menú.</p>`;
+<p class="soft">Los precios con ≈ son una estimación propia, no los de cada tienda, hasta que apuntes los tuyos. El estimado no incluye la despensa.</p>`;
 }
 
 /* ---------- Lectura ---------- */
@@ -677,7 +685,7 @@ document.addEventListener("input", (ev) => {
   if (["q", "m", "e", "l", "fav", "vid"].includes(d.f)) { F[d.f] = d.f === "fav" || d.f === "vid" ? t.checked : v; F.n = 40; $("#res").innerHTML = results(); return; }
   if (d.f === "w" || d.f === "r") { const x = S.active.items[d.i].sets[d.k]; x[d.f] = v.trim(); const p = $(`[data-plates="${d.i}"]`); p.innerHTML = platesFor(+d.i); }
   else if (d.f === "dnote") dEdit().note = v.slice(0, 500);
-  else if (d.f === "dv") { const [a, b] = { sleep: [0, 24], kg: [30, 250] }[d.v] || [0, 10], n = inR(v, a, b), x = dEdit(); if (n === null) delete x[d.v]; else x[d.v] = n; $("#dwarn").innerHTML = diaryWarn(); }
+  else if (d.f === "dv") { const [a, b] = { sleep: [0, 24], kg: [30, 250], waist: [50, 200] }[d.v] || [0, 10], n = inR(v, a, b), x = dEdit(); if (n === null) delete x[d.v]; else x[d.v] = n; $("#dwarn").innerHTML = diaryWarn(); }
   else if (d.f === "rname") rt().name = v;
   else if (["sets", "reps", "resto"].includes(d.f)) { const n = num(v); if (n === null) return; rt().items[d.i][d.f === "resto" ? "rest" : d.f] = Math.min(d.f === "sets" ? 20 : 3600, Math.max(d.f === "resto" ? 0 : 1, Math.round(n))); }
   else if (d.f === "name") S.settings.name = v.trim();
