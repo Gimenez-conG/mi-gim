@@ -78,6 +78,9 @@ for (const r of S.routines) { // actualiza las rutinas preparadas que no has toc
   const now = r.items.map((i) => [i.slug, i.sets, i.reps, i.rest].join()).join(";");
   if (PREV[r.tpl]?.includes(now)) r.items = TPL[r.tpl].l.map(([slug, sets, reps, rest]) => ({ slug, sets, reps, rest }));
 }
+if (S.plan && S.plan.days.every((d) => !d.t && !d.r.length)) { // repara el plan vacío que creaba una versión anterior
+  const w = Object.values(S.weeks).find((x) => x.some((d) => d.t || d.r.length)); S.plan = w ? { key: "gym3", days: JSON.parse(JSON.stringify(w)) } : null;
+}
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch { toast("No se ha podido guardar. Exporta una copia desde Ajustes."); }
@@ -257,8 +260,8 @@ function setDay(off, type) {
   const id = ensureTpl(), days = (S.weeks[wkKey(off)] ??= JSON.parse(JSON.stringify(wkDays(off) || WD.map(() => ({ t: false, r: [] })))));
   const free = [id.g1, id.g2, id.g3].find((g) => !days.some((d, i) => i !== dWd(off) && d.r.includes(g))) || id.g3;
   days[dWd(off)] = type === "tenis" ? { t: true, r: [id.pr, id.po] } : type === "gym" ? { t: false, r: [free] } : { t: false, r: [] };
-  if (!S.plan) S.plan = { key: "gym3", days: JSON.parse(JSON.stringify(days)) };
 }
+const basePlan = (off) => { S.plan ??= { key: "gym3", days: JSON.parse(JSON.stringify(S.weeks[wkKey(off)])) }; }; // la primera semana que eliges sirve de base para las demás
 function weekPick(m) { // m: lunes de la semana, en días desde hoy
   const ty = [0, 1, 2, 3, 4, 5, 6].map((i) => dLoad(m + i)), on = (w) => w[1].every((i) => ty[i] === "tenis") && ty.filter((x) => x === "tenis").length === 3;
   return `<section class="card"><h2>¿Cuándo juegas la semana ${weekNo(dDate(m))}?</h2><div class="row">${Object.entries(WEEKS).map(([k, w]) => `<button class="btn" data-a="wset" data-v="${k}" data-i="${m}" aria-pressed="${on(w)}">Tenis ${w[0]}</button>`).join("")}</div>
@@ -325,7 +328,7 @@ const calTabs = () => `<div class="seg" role="group" aria-label="Vista">${[["sem
 function calendar() {
   if (calMode === "sem") {
     const w = week();
-    return `${calTabs()}${court({ m: calOff * 7 - dWd(0), act: "dopen", head: `<div class="between"><div><h1>Semana ${weekNo(dDate(calOff * 7 - dWd(0)))}</h1><p>${w.title}</p></div><div class="row"><button class="icon" data-a="cmon" data-v="-1" aria-label="Semana anterior">←</button><button class="icon" data-a="cmon" data-v="1" aria-label="Semana siguiente">→</button></div></div>` })}${w.html}${weekPick(calOff * 7 - dWd(0))}${calOff ? '<button class="btn" data-a="cmon" data-v="0">Volver a esta semana</button>' : ""}${last7()}`;
+    return `${calTabs()}${court({ m: calOff * 7 - dWd(0), act: "dopen", head: `<div class="between"><div><h1>Semana ${weekNo(dDate(calOff * 7 - dWd(0)))}</h1><p>${w.title}</p></div><div class="row"><button class="icon" data-a="cmon" data-v="-1" aria-label="Semana anterior">←</button><button class="icon" data-a="cmon" data-v="1" aria-label="Semana siguiente">→</button></div></div>` })}${S.weeks[wkKey(calOff * 7 - dWd(0))] ? w.html + weekPick(calOff * 7 - dWd(0)) : weekPick(calOff * 7 - dWd(0)) + w.html}${calOff ? '<button class="btn" data-a="cmon" data-v="0">Volver a esta semana</button>' : ""}${last7()}`;
   }
   const now = dDate(0), first = new Date(now.getFullYear(), now.getMonth() + calOff, 1, 12), n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
   const cell = (i) => {
@@ -570,8 +573,8 @@ const A = {
     f.title = "Demo de " + BY.get(s).n; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.referrerPolicy = "strict-origin-when-cross-origin"; box.replaceChildren(f);
   },
   ownDel(s) { delete S.vids[s]; save(); detail(s); },
-  wset(k, d) { const m = +d.i, w = WEEKS[k]; for (let i = 0; i < 7; i++) setDay(m + i, "descanso"); w[1].forEach((i) => setDay(m + i, "tenis")); w[2].forEach((i) => setDay(m + i, "gym")); save(); render(); },
-  wday(o) { const l = dLoad(+o); setDay(+o, l === "tenis" ? "gym" : l === "gym" ? "descanso" : "tenis"); save(); render(); },
+  wset(k, d) { const m = +d.i, w = WEEKS[k]; for (let i = 0; i < 7; i++) setDay(m + i, "descanso"); w[1].forEach((i) => setDay(m + i, "tenis")); w[2].forEach((i) => setDay(m + i, "gym")); basePlan(m); save(); render(); },
+  wday(o) { const l = dLoad(+o); setDay(+o, l === "tenis" ? "gym" : l === "gym" ? "descanso" : "tenis"); basePlan(+o); save(); render(); },
   smove(n) { shopOff = Math.max(-8, Math.min(8, shopOff + +n)); render(); },
   sedit(m) { shopEdit = shopEdit === m ? "" : m; render(); },
   sdel(id) { const l = shopMut(); l.extra = l.extra.filter((x) => x.id !== id); save(); render(); },
