@@ -1,0 +1,62 @@
+"use strict";
+/* Lista de la compra: qué gasta cada día del menú y cómo cambia según el mes. Cantidades para una persona. e: precio orientativo por kg, litro o unidad. f: se puede congelar o guardar. */
+const SHOPS = { fru: "Frutería", mer: "Mercadona", ald: "Aldi", dia: "Dia", otr: "Otra tienda, como un herbolario", des: "Despensa: mira si te queda" };
+const inM = (m, a, b) => (a <= b ? m >= a && m <= b : m >= a || m <= b);
+// n: nombre, t: tienda propuesta, u: unidad, k: consejo, s(mes): cambio de temporada [nombre, motivo]
+const FOOD = {
+  hojas: { n: "Hojas verdes", t: "fru", u: "g", e: 4, s: (m) => (inM(m, 10, 6) ? ["Escarola, espinaca o lechuga", ""] : ["Lechuga y rúcula", ""]), k: "Aguantan pocos días: compra la mitad y repón a mitad de semana." },
+  brocoli: { n: "Brócoli y bimi", t: "fru", u: "g", e: 5, f: 1, s: (m) => (inM(m, 7, 8) ? ["Judía verde", "En lugar de brócoli y bimi"] : null) },
+  calabacin: { n: "Calabacín", t: "fru", u: "g", e: 2 },
+  trigueros: { n: "Espárragos trigueros", t: "fru", u: "g", e: 7, f: 1, s: (m) => (inM(m, 3, 6) ? null : inM(m, 7, 9) ? ["Judía verde", "En lugar de espárragos"] : ["Alcachofas", "En lugar de espárragos"]) },
+  tomate: { n: "Tomate", t: "fru", u: "g", e: 2.5, k2: (m) => (inM(m, 6, 9) ? "En su mejor momento." : "") },
+  rucula: { n: "Rúcula", t: "fru", u: "g", e: 12 },
+  pepino: { n: "Pepino", t: "fru", u: "ud", e: 0.5 },
+  pimiento: { n: "Pimientos verdes y rojos", t: "fru", u: "ud", e: 0.6 },
+  rabano: { n: "Rábanos", t: "fru", u: "manojo", e: 1.2 },
+  vapor: { n: "Verdura para cocer al vapor", t: "fru", u: "g", e: 2.8, f: 1, s: (m) => (inM(m, 7, 8) ? ["Judía verde y calabacín", ""] : inM(m, 9, 12) ? ["Coliflor, judía verde o calabaza", ""] : ["Coliflor, alcachofa o brócoli", ""]) },
+  zanahoria: { n: "Zanahorias", t: "fru", u: "g", e: 1.2 },
+  cebolla: { n: "Cebolla", t: "fru", u: "ud", e: 0.3 },
+  patata: { n: "Patatas", t: "fru", u: "g", e: 1.5 },
+  aguacate: { n: "Aguacates", t: "fru", u: "ud", e: 0.9, k: "Elige unos maduros y otros verdes, para que lleguen al fin de semana.", s: (m) => (inM(m, 6, 9) ? ["Aguacates", "Fuera de temporada aquí: suelen ser de importación"] : null) },
+  platano: { n: "Plátanos", t: "fru", u: "ud", e: 0.35, k: "Mejor algo verdes." },
+  fruta: { n: "Fruta de temporada", t: "fru", u: "piezas", e: 0.45, s: (m) => [{ 1: "Naranjas, mandarinas, kiwis o peras", 2: "Naranjas, mandarinas, kiwis o peras", 3: "Naranjas, kiwis o fresas", 4: "Fresas, naranjas o nísperos", 5: "Cerezas, nísperos o melocotón", 6: "Melocotón, cerezas o ciruelas", 7: "Melocotón, ciruelas, melón o sandía", 8: "Melocotón, higos, melón o sandía", 9: "Uva, higos, peras o ciruelas", 10: "Uva, granada, caqui o mandarinas", 11: "Mandarinas, caqui, granada o peras", 12: "Mandarinas, naranjas, kiwis o peras" }[m], ""] },
+  rojos: { n: "Frutos rojos", t: "fru", u: "g", e: 12, f: 1, s: (m) => (inM(m, 1, 5) ? ["Fresas o frambuesas", ""] : inM(m, 6, 9) ? ["Arándanos y moras", ""] : ["Frambuesas, o frutos rojos congelados", ""]) },
+  azul: { n: "Pescado azul", t: "mer", u: "g", e: 13, f: 1, c: 1, s: (m) => [inM(m, 2, 3) ? "Caballa o salmón" : m === 4 ? "Caballa o boquerón" : m === 5 ? "Boquerón, sardina o bonito" : inM(m, 6, 7) ? "Sardina, boquerón o bonito" : inM(m, 8, 10) ? "Sardina, bonito o atún" : m === 11 ? "Sardina o salmón" : "Salmón o trucha", "Pescado azul"] },
+  gamba: { n: "Langostinos o gambas", t: "mer", u: "g", e: 14, f: 1, k: "Congelados salen bien." },
+  sepia: { n: "Sepia, calamar o pulpo", t: "mer", u: "g", e: 13, f: 1, c: 1 },
+  marisco: { n: "Marisco: mejillones, almejas o gambas", t: "mer", u: "g", e: 9, f: 1, k: "Para el domingo siguiente: mejor congelado, o fresco el mismo sábado." },
+  pollo: { n: "Contramuslo de pollo o pavo", t: "mer", u: "g", e: 6.5, f: 1, c: 1 },
+  carne: { n: "Filete de ternera", t: "mer", u: "g", e: 18, f: 1, c: 1, k: "O la carne que prefieras de tu hoja." },
+  salmonah: { n: "Salmón ahumado", t: "mer", u: "g", e: 30 },
+  caldo: { n: "Caldo de huesos", t: "mer", u: "ml", e: 3, f: 1 },
+  kefir: { n: "Kéfir natural", t: "mer", u: "g", e: 4, k: "De oveja si hay; si no, de cabra o de vaca." },
+  batido: { n: "Queso fresco batido o skyr natural", t: "mer", u: "g", e: 3 },
+  pan: { n: "Pan integral", t: "mer", u: "g", e: 4, f: 1, k: "Córtalo y congélalo en raciones." },
+  huevo: { n: "Huevos ecológicos", t: "ald", u: "ud", e: 0.4 },
+  curado: { n: "Queso de oveja semicurado o curado", t: "ald", u: "g", e: 18 },
+  fresco: { n: "Requesón, mató o queso fresco", t: "ald", u: "g", e: 7 },
+  mozza: { n: "Mozzarella de búfala", t: "ald", u: "ud", e: 2.2 },
+  jamon: { n: "Jamón ibérico", t: "ald", u: "g", e: 55 },
+  bonito: { n: "Bonito del norte en AOVE", t: "dia", u: "latas", e: 3 },
+  berberecho: { n: "Berberechos", t: "dia", u: "latas", e: 4 },
+  anchoa: { n: "Anchoas", t: "dia", u: "latas", e: 2.5 },
+  aceituna: { n: "Aceitunas", t: "dia", u: "bote", e: 1.3 },
+  arroz: { n: "Arroz integral", t: "des", u: "g", e: 2.3, f: 1 },
+  lenteja: { n: "Lentejas", t: "des", u: "g", e: 2.3, f: 1 },
+  dextrin: { n: "Tostadas Dextrin de lino (Santiveri)", t: "otr", u: "ud", e: 0.15 },
+  canamo: { n: "Semillas de cáñamo", t: "des", u: "g", e: 15 },
+  brasil: { n: "Nueces de Brasil", t: "des", u: "ud", e: 0.15 },
+  pistacho: { n: "Pistachos", t: "des", u: "ud", e: 0.03 },
+  basicos: { n: "Básicos: café, AOVE, vinagre de manzana, sal, mantequilla y miel", t: "des", u: "" },
+};
+// Lunes a domingo; 1 desayuno, 2 comida, 3 cena. a: siempre, e: lo que se añade si ese día entrenas
+const D_BONITO = { a: { dextrin: 2, aguacate: .5, bonito: 1, brasil: 1, kefir: 125, basicos: 1 } }, D_HUEVO = { a: { dextrin: 2, huevo: 3, fruta: 1 } };
+const NEED = [
+  { 1: D_BONITO, 2: { a: { brocoli: 300, arroz: 20, gamba: 250, canamo: 10, tomate: 100, curado: 50 }, e: { arroz: 50 } }, 3: { a: { huevo: 2, calabacin: 200, trigueros: 125, jamon: 45, dextrin: 1 }, e: { patata: 200 } } },
+  { 1: D_HUEVO, 2: { a: { tomate: 200, rucula: 50, aguacate: 1, fresco: 200, kefir: 125, rojos: 125 }, e: { pan: 80 } }, 3: { a: { caldo: 200, azul: 225, patata: 200 } } },
+  { 1: D_BONITO, 2: { a: { caldo: 200, lenteja: 80, zanahoria: 100, cebolla: 1, arroz: 20, huevo: 2, kefir: 125, rojos: 125 }, e: { arroz: 30 } }, 3: { a: { caldo: 200, pollo: 200, vapor: 250, zanahoria: 100 }, e: { patata: 200 } } },
+  { 1: D_HUEVO, 3: { a: { sepia: 300, hojas: 80, pepino: 1, pimiento: 1, tomate: 150 }, e: { patata: 200 } } },
+  { 1: D_BONITO, 2: { a: { azul: 225, hojas: 80, pepino: .5, rabano: 1, aceituna: .5, curado: 50 }, e: { arroz: 70 } }, 3: { a: { mozza: 1, salmonah: 80, dextrin: 1 }, e: { pan: 80 } } },
+  { 1: { a: { dextrin: 2, jamon: 40, fruta: 1 } }, 2: { a: { carne: 200, hojas: 80, pepino: .5, pimiento: 1, tomate: 100, huevo: 2, aguacate: .5 }, e: { patata: 200 } }, 3: { a: {}, e: { huevo: 2, vapor: 200, arroz: 60 } } },
+  { 1: { a: { dextrin: 2, huevo: 3, aguacate: .5, fruta: 1 } }, 2: { a: { berberecho: 1, aceituna: .5, anchoa: 1, marisco: 300 }, e: { patata: 200 } }, 3: { a: { caldo: 200, huevo: 3, vapor: 150 }, e: { patata: 200 } } },
+];
