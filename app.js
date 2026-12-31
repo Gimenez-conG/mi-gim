@@ -215,17 +215,15 @@ function cheer() {
     : d.r.length ? pickLine(["Hoy toca gym. Los primeros 7 minutos son los que más cuestan.", "Una serie detrás de otra. Empieza por la primera.", "Lo que entrenes hoy lo notarás en la pista.", "No hace falta un día perfecto, basta con empezar."])
     : pickLine(["Hoy se descansa, y te lo has ganado.", "Descansar también te hace más fuerte."]);
   const left = Math.max(0, goal - done);
-  return `<section class="cheer"><p class="hi">${esc(hey(hi))}</p><p class="ln2">${line}</p>
-${goal ? `<div class="prog" role="img" aria-label="${done} de ${goal} días de esta semana hechos">${Array.from({ length: goal }, (_, i) => `<i class="${i < done ? "on" : ""}"></i>`).join("")}</div>` : ""}
-<div class="between"><span>${done >= goal && goal ? "Semana completa" : `${done} de ${goal} días esta semana${done && left ? `, te ${left === 1 ? "queda 1" : "quedan " + left}` : ""}`}</span>${st ? `<b>Racha: ${plural(st, "semana", "semanas")}</b>` : ""}</div></section>
-${S.settings.name ? "" : `<form class="card" id="nameform"><label class="f">¿Cómo te llamas?<input id="nm" autocomplete="given-name" maxlength="30" placeholder="Tu nombre"></label><button class="btn main">Guardar</button></form>`}`;
+  const n = S.settings.name;
+  return { sub: n ? `${n}, ${line[0].toLowerCase()}${line.slice(1)}` : line, foot: [done >= goal && goal ? "Semana completa" : `${done} de ${goal} días hechos${done && left ? `, te ${left === 1 ? "queda 1" : "quedan " + left}` : ""}`, st ? `Racha de ${plural(st, "semana", "semanas")}` : ""].filter(Boolean).join(" · "), form: `${S.settings.name ? "" : `<form class="card" id="nameform"><label class="f">¿Cómo te llamas?<input id="nm" autocomplete="given-name" maxlength="30" placeholder="Tu nombre"></label><button class="btn main">Guardar</button></form>`}` };
 }
 let before = null, party = null;
 function celebrate(ses) {
   const t = ses.tpl ? TPL[ses.tpl].t : "", rec = records(ses), n = S.sessions.length, medal = MEDALS.find((m) => m[0] === n), st = streak(), v = volume(ses);
   const title = t === "calienta" ? hey("Listo para jugar") : t === "estira" ? hey("Bien cerrado") : hey(pickLine(["Bien hecho", "Gran trabajo", "Así se hace"]));
   const sub = t === "calienta" ? "Ya estás caliente. A por el partido." : t === "estira" ? "Tu cuerpo te lo agradecerá mañana. Ahora agua y, si te apetece, sauna." : rec.length ? `Hoy has superado ${rec.length === 1 ? "una marca" : rec.length + " marcas"}.` : "Otra sesión en el bolsillo. La constancia es lo que cuenta.";
-  const col = ["#1f4fd1", "#cfe34a", "#b81f35", "#14703f", "#f0b90b", "#6b3fb5"];
+  const col = ["#a8452a", "#d9e84a", "#34302d", "#d08a6c", "#d9e84a", "#a8452a"];
   open(`<div class="party"><div class="conf" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${col[i % 6]};animation-delay:${(i % 9) * 90}ms;--r:${(i * 67) % 360}deg"></i>`).join("")}</div>
 <h2>${esc(title)}</h2><p>${sub}</p>
 <div class="stats"><div><b>${nSets(ses)}</b><span class="soft">${nSets(ses) === 1 ? "serie" : "series"}</span></div><div><b>${Math.max(1, Math.round((ses.end - ses.start) / 6e4))}</b><span class="soft">min</span></div>${v ? `<div><b>${fmt(v, 0)}</b><span class="soft">kg levantados</span></div>` : `<div><b>${daysIn(0)}</b><span class="soft">${daysIn(0) === 1 ? "día" : "días"} esta semana</span></div>`}</div>
@@ -327,7 +325,7 @@ const calTabs = () => `<div class="seg" role="group" aria-label="Vista">${[["sem
 function calendar() {
   if (calMode === "sem") {
     const w = week();
-    return `${calTabs()}<div class="between"><button class="icon" data-a="cmon" data-v="-1" aria-label="Semana anterior">←</button><div style="text-align:center"><h1 class="mon">Semana ${weekNo(dDate(calOff * 7 - dWd(0)))}</h1><p class="soft">${w.title}</p></div><button class="icon" data-a="cmon" data-v="1" aria-label="Semana siguiente">→</button></div>${w.html}${weekPick(calOff * 7 - dWd(0))}${calOff ? '<button class="btn" data-a="cmon" data-v="0">Volver a esta semana</button>' : ""}${last7()}`;
+    return `${calTabs()}${court({ m: calOff * 7 - dWd(0), act: "dopen", head: `<div class="between"><div><h1>Semana ${weekNo(dDate(calOff * 7 - dWd(0)))}</h1><p>${w.title}</p></div><div class="row"><button class="icon" data-a="cmon" data-v="-1" aria-label="Semana anterior">←</button><button class="icon" data-a="cmon" data-v="1" aria-label="Semana siguiente">→</button></div></div>` })}${w.html}${weekPick(calOff * 7 - dWd(0))}${calOff ? '<button class="btn" data-a="cmon" data-v="0">Volver a esta semana</button>' : ""}${last7()}`;
   }
   const now = dDate(0), first = new Date(now.getFullYear(), now.getMonth() + calOff, 1, 12), n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
   const cell = (i) => {
@@ -393,7 +391,7 @@ ${past.length ? `<section class="card"><h2>Gasto por semana</h2><table>${past.ma
 
 /* ---------- Lectura ---------- */
 let bookYear = new Date().getFullYear();
-const SPINE = ["#1f4fd1", "#b81f35", "#14703f", "#6b3fb5", "#b3480a", "#0b6b78", "#8a4b12"];
+const SPINE = ["#a8452a", "#34302d", "#5f6d45", "#8f6425", "#6f3b2c", "#46585f", "#74634e"];
 const stars = (n) => (n ? `<span class="stars" aria-label="${n} de 5">${"★".repeat(n)}${"☆".repeat(5 - n)}</span>` : "");
 function lectura() {
   const read = S.books.filter((b) => b.st === "leido" && b.end.startsWith(String(bookYear))).sort((a, b) => b.end.localeCompare(a.end)), goal = S.settings.goal, pg = read.reduce((a, b) => a + b.pages, 0);
@@ -435,16 +433,24 @@ ${tdays.length === 7 ? '<p class="soft">Sin ningún día libre no queda hueco pa
 ${Object.entries(PLANS).map(([k, p]) => `<section class="pc"><h2>${p.n}</h2><p class="soft">${p.d}</p><div class="days mini">${layout(k, tdays).map((d, i) => { const t = dayTypes(d, (x) => TPL[x].t); return `<div role="img" aria-label="${WD[i]}: ${t.map((x) => TYPES[x].n).join(", ")}"><b>${i === 2 ? "X" : WD[i][0]}</b>${chips(t)}</div>`; }).join("")}</div><button class="btn main" data-a="plan" data-v="${k}" aria-label="Usar el plan ${p.n}">Usar este plan</button></section>`).join("")}
 <div class="legend">${Object.entries(TYPES).map(([k, t]) => `<span><span class="chip c-${k}">${icon(k)}</span>${t.n}</span>`).join("")}</div>`;
 }
+const BALL = '<svg class="mk ball" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#d9e84a"/><path d="M12 23A11 11 0 0 0 21.500 6.500 13 13 0 0 1 4.500 20 11 11 0 0 0 12 23z" fill="#b9c92f"/><path d="M4.500 4.500c4.500 3.500 4.500 11.500 0 15M19.500 4.500c-4.500 3.500-4.500 11.500 0 15" fill="none" stroke="#fff" stroke-width="1.6"/></svg>';
+const BELL = '<svg class="mk bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.200 11a5 5 0 1 1 7.600 0" fill="none" stroke="#211c19" stroke-width="3"/><path d="M8 9.500h8a7 7 0 0 1 1 12H7a7 7 0 0 1 1-12z" fill="#211c19"/><path d="M7.500 13.500a4.500 4.500 0 0 0-1.200 4" fill="none" stroke="#7a6f69" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const MARK = { tenis: BALL, gym: BELL, descanso: '<i class="mk mark"></i>' };
+/* Pista de tierra vista desde arriba, con la semana encima. m: lunes, en días desde hoy */
+function court({ m, title, sub, foot, act, sel, head = "" }) {
+  return `<section class="court"><div class="ct">${head || `<h1>${title}</h1>`}${sub ? `<p>${esc(sub)}</p>` : ""}</div>
+<div class="cf"><svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y="1" width="99.200" height="98"/><path d="M0 13h100M0 87h100M23 13v74M77 13v74M23 50h54"/><path class="net" d="M50-4v108"/></svg>
+<div class="cd">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const o = m + i, l = dLoad(o), did = dSessions(o).length > 0; return `<button data-a="${act}" data-v="${act === "day" ? i : o}" class="${o === 0 ? "hoy" : ""}" ${act === "day" ? `aria-pressed="${i === sel}"` : ""} aria-label="${WD[i]}: ${dayName[l]}${did ? ", hecho" : ""}">${MARK[l]}<span>${i === 2 ? "X" : WD[i][0]}<b>${dDate(o).getDate()}</b></span><em>${did ? "✓" : ""}</em></button>`; }).join("")}</div></div>
+${foot ? `<p class="cfoot">${foot}</p>` : ""}</section>`;
+}
 function home() {
   const own = `<div class="between"><h2>Todas mis rutinas</h2></div>${S.routines.map((r) => rCard(r)).join("")}<div class="row"><button class="btn" data-a="new">Nueva rutina</button><button class="btn" data-a="free">Entreno libre</button></div>`;
   if (!S.plan) return `<header><h1>Prepara tu semana</h1><p class="soft">Elige un plan. Se reparte solo alrededor de tus días de tenis.</p></header>${planner()}${own}`;
-  const n = selDay ?? today(), d = wkDays()[n], mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - today());
-  const at = (i) => { const x = new Date(mon); x.setDate(x.getDate() + i); return x; };
-  const did = (i) => S.sessions.some((s) => s.start >= +at(i) && s.start < +at(i + 1));
+  const n = selDay ?? today(), d = wkDays()[n];
   const rs = d.r.map(byId).filter(Boolean), other = S.routines.filter((r) => !d.r.includes(r.id));
   const pre = rs.filter((r) => d.t && rType(r) === "calienta");
-  return `${cheer()}<div class="between"><h1>${n === today() ? "Hoy, " + WD[n].toLowerCase() : WD[n]}</h1><button class="btn" data-a="planner">Cambiar plan</button></div>
-<div class="days week">${wkDays().map((x, i) => { const t = dayTypes(x, (id) => byId(id) && rType(byId(id))); return `<button data-a="day" data-v="${i}" aria-pressed="${i === n}" aria-label="${WD[i]}: ${t.map((k) => TYPES[k].n).join(", ")}${did(i) ? ". Entreno hecho" : ""}"><b>${i === 2 ? "X" : WD[i][0]}</b><small>${at(i).getDate()}</small>${chips(t)}${did(i) ? '<em>✓</em>' : ""}</button>`; }).join("")}</div>
+  const ch = cheer();
+  return `${court({ m: -today(), title: n === today() ? "Hoy, " + WD[n].toLowerCase() : WD[n], sub: ch.sub, foot: ch.foot, act: "day", sel: n })}${ch.form}<div class="row"><button class="btn" data-a="planner">Cambiar plan</button><a class="btn" href="#diario">Cambiar días de tenis</a></div>
 ${pre.map((r) => '<h2 class="when">Antes del partido</h2>' + rCard(r, n)).join("")}
 ${d.t ? `<section class="band solo c-tenis">${icon("tenis")}<div><h2>Día de tenis</h2><span>${rs.some((r) => !["estira", "calienta"].includes(rType(r))) ? "Juega primero y entrena después, con pesos cómodos." : "Calienta antes de jugar y estira al terminar."}</span></div></section>` : ""}
 ${!d.t && !rs.length ? `<section class="band solo c-descanso">${icon("descanso")}<div><h2>Descanso</h2><span>Recuperar también es entrenar. Un paseo es suficiente.</span></div></section>` : ""}
@@ -740,8 +746,8 @@ function tick() {
 setInterval(tick, 500);
 
 /* ---------- Navegación ---------- */
-const NAV = [["entrenar", "Entrenar", "M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"], ["diario", "Diario", "M6 3h12v18H6zM9.5 12l2 2 3.500-4M10 7h4"], ["compra", "Compra", "M3 4h2l2.500 11h10l2-8H6.500M9 20h.01M16 20h.01"], ["lectura", "Lectura", "M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"], ["ejercicios", "Ejercicios", "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", 1], ["progreso", "Progreso", "M3 20h18M6 16v-5M12 16V5M18 16V9", 1], ["ajustes", "Ajustes", "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4", 1], ["mas", "Más", "M5 12h.01M12 12h.01M19 12h.01"]];
-const view = () => { const h = location.hash.slice(1); return Object.hasOwn(V, h) ? h : "entrenar"; };
+const NAV = [["diario","Diario","M6 3h12v18H6zM9.5 12l2 2 3.500-4M10 7h4"],["entrenar","Entreno","M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"],["ejercicios","Ejercicios","M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"],["compra","Compra","M3 4h2l2.500 11h10l2-8H6.500M9 20h.01M16 20h.01"],["lectura","Lectura","M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"],["progreso","Progreso","M3 20h18M6 16v-5M12 16V5M18 16V9",1],["ajustes","Ajustes","M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",1],["mas","Más","M5 12h.01M12 12h.01M19 12h.01"]];
+const view = () => { const h = location.hash.slice(1); return Object.hasOwn(V, h) ? h : S.active ? "entrenar" : "diario"; }; // abre en el diario, salvo con un entreno a medias
 function keep(fn) { // repinta sin perder el foco del teclado
   const a = document.activeElement, d = a?.dataset; fn();
   if (d && !a.isConnected) { const q = ["a", "f", "v", "i", "k"].filter((k) => d[k] !== undefined).map((k) => `[data-${k}="${CSS.escape(d[k])}"]`).join(""); if (q) $(q)?.focus({ preventScroll: true }); }
